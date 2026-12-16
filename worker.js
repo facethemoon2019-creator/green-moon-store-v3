@@ -1278,25 +1278,31 @@ const relatedOffer =
     product,
     item.gmOfferId || ''
   );
-
-const finalPrice =
-  relatedOffer
-    ? relatedOffer.price
-    : (Number(product.price) || 0);
+const relatedFromProductId = String(item.relatedFromProductId || '');
+const parentProduct = relatedFromProductId
+  ? products.find(p => String(p.id) === relatedFromProductId)
+  : null;
+const addOnIsAuthorized = !!(
+  parentProduct &&
+  String(parentProduct.relatedOfferProductId || '') === String(product.id) &&
+  Number(parentProduct.relatedOfferPrice) > 0 &&
+  parentProduct.relatedOfferEndsAt &&
+  Date.parse(parentProduct.relatedOfferEndsAt) > Date.now()
+);
+const finalPrice = addOnIsAuthorized
+  ? Number(parentProduct.relatedOfferPrice)
+  : (relatedOffer ? relatedOffer.price : (Number(product.price) || 0));
 
 return {
   productId: product.id,
   name: product.name,
   price: finalPrice,
   quantity,
-  shippingPrice:
-    Number(product.shippingPrice) || 0,
-  relatedOfferId:
-    relatedOffer?.offerId || '',
-  relatedOfferPrice:
-    relatedOffer?.price || 0,
-  lineTotal:
-    finalPrice * quantity
+  shippingPrice: Number(product.shippingPrice) || 0,
+  relatedOfferId: relatedOffer?.offerId || '',
+  relatedOfferPrice: relatedOffer?.price || 0,
+  relatedFromProductId: addOnIsAuthorized ? parentProduct.id : '',
+  lineTotal: finalPrice * quantity
 };
 
             })
